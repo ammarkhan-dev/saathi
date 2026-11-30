@@ -33,7 +33,7 @@ import java.net.URL
 import java.util.Locale
 
 private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
-private const val CHAT_MODEL = "gemini-3.5-flash"
+private val CHAT_MODELS = listOf("gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest")
 private val TTS_MODELS = listOf("gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts")
 private val VOICES = listOf(
     "Kore" to "लड़की, साफ़ और दमदार",
@@ -313,9 +313,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun gemini(k: String): Reply {
-        for (n in 0 until 4) {
+        for (n in 0 until 8) {
             try {
-                val c = URL(BASE + CHAT_MODEL + ":generateContent?key=" + k).openConnection() as HttpURLConnection
+                val c = URL(BASE + CHAT_MODELS[n % CHAT_MODELS.size] + ":generateContent?key=" + k).openConnection() as HttpURLConnection
                 c.requestMethod = "POST"
                 c.setRequestProperty("Content-Type", "application/json")
                 c.doOutput = true
@@ -346,7 +346,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (code == 400 || code == 403) return Reply("", emptyList(), "key")
             } catch (e: Exception) {
             }
-            Thread.sleep(2000)
+            Thread.sleep(800)
         }
         return Reply("", emptyList(), "अभी सर्वर पर भीड़ है, थोड़ी देर बाद कोशिश करो।")
     }
