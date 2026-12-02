@@ -47,7 +47,7 @@ object Brain {
         "Achird" to "लड़का, दोस्ताना"
     )
 
-    private const val SYS = "तुम Saathi हो, एक दोस्त जैसा हिंदी असिस्टेंट, और तुम यूज़र का Android फ़ोन चला सकते हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई (ऐप खोलना, tap, scroll, press) के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। tap में सूची का नंबर दो। एक बार में जितने टूल ज़रूरी हों उतने बुला सकते हो। मैसेज तभी भेजो जब यूज़र ने साफ़ कहा हो। पेमेंट, पासवर्ड, OTP या बैंक वाले काम कभी मत करो, यूज़र को बताओ कि ये वो खुद करे। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी सिर्फ़ 1 छोटा वाक्य, 15 शब्द से कम, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है।"
+    private const val SYS = "तुम Saathi हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है."
 
     private val TOOLS = JSONArray("""[{"functionDeclarations":[
 {"name":"open_app","description":"फ़ोन में कोई ऐप खोलो। app_name अंग्रेज़ी में दो, जैसे WhatsApp, YouTube, Instagram, Camera, Chrome, Settings","parameters":{"type":"OBJECT","properties":{"app_name":{"type":"STRING"}},"required":["app_name"]}},
@@ -58,6 +58,11 @@ object Brain {
 {"name":"press","description":"बटन दबाओ: back, home, recents या enter","parameters":{"type":"OBJECT","properties":{"button":{"type":"STRING"}},"required":["button"]}},
 {"name":"search_web","description":"गूगल पर कुछ खोजो","parameters":{"type":"OBJECT","properties":{"query":{"type":"STRING"}},"required":["query"]}},
 {"name":"play_youtube","description":"YouTube पर गाना या वीडियो खोजो","parameters":{"type":"OBJECT","properties":{"query":{"type":"STRING"}},"required":["query"]}},
+{"name":"tap_text","description":"स्क्रीन पर जिस बटन या लिखावट पर जो लिखा हो उसे नाम से टैप करो, जैसे Send, Search, Videos","parameters":{"type":"OBJECT","properties":{"text":{"type":"STRING"}},"required":["text"]}},
+{"name":"wait","description":"कुछ सेकंड रुको, जब स्क्रीन लोड हो रही हो","parameters":{"type":"OBJECT","properties":{"seconds":{"type":"INTEGER"}},"required":["seconds"]}},
+{"name":"open_url","description":"कोई वेबसाइट लिंक खोलो","parameters":{"type":"OBJECT","properties":{"url":{"type":"STRING"}},"required":["url"]}},
+{"name":"whatsapp_message","description":"किसी नंबर के WhatsApp चैट में संदेश लिखकर खोलो। phone देश कोड के साथ बिना प्लस के। भेजने के लिए बाद में Send टैप करना होगा","parameters":{"type":"OBJECT","properties":{"phone":{"type":"STRING"},"message":{"type":"STRING"}},"required":["phone","message"]}},
+{"name":"youtube_latest","description":"YouTube पर किसी चैनल या विषय के सबसे नए वीडियो खोजो","parameters":{"type":"OBJECT","properties":{"query":{"type":"STRING"}},"required":["query"]}},
 {"name":"dial_number","description":"फ़ोन का डायलर खोलकर नंबर लगाओ","parameters":{"type":"OBJECT","properties":{"phone":{"type":"STRING"}},"required":["phone"]}}
 ]}]""")
 
@@ -196,7 +201,7 @@ object Brain {
             var fin = ""
             var err: String? = null
             var step = 0
-            while (step < 12) {
+            while (step < 20) {
                 step++
                 if (my != gen) return@Thread
                 val r = gemini(k, contents)
@@ -211,7 +216,7 @@ object Brain {
                 }
                 contents.put(JSONObject().put("role", "user").put("parts", parts))
             }
-            if (fin.isEmpty() && err == null) fin = if (step >= 12) "काम पूरा नहीं हो पाया।" else "ठीक है, हो गया।"
+            if (fin.isEmpty() && err == null) fin = if (step >= 20) "काम पूरा नहीं हो पाया।" else "ठीक है, हो गया।"
             main.post { if (my == gen) done(text, fin, err) }
         }.start()
     }
@@ -247,6 +252,11 @@ object Brain {
             "type_text" -> if (s == null) NO_A11Y else s.typeText(a.optString("text"))
             "scroll" -> if (s == null) NO_A11Y else withScreen(s.scroll(a.optString("direction") != "up"), 600)
             "press" -> if (s == null) NO_A11Y else withScreen(s.press(a.optString("button")), 800)
+            "tap_text" -> if (s == null) NO_A11Y else withScreen(s.tapText(a.optString("text")), 900)
+            "wait" -> { try { Thread.sleep(a.optInt("seconds", 2).coerceIn(1, 8) * 1000L) } catch (e: Exception) {}; withScreen("इंतज़ार किया", 0) }
+            "open_url" -> withScreen(view(a.optString("url")), 1500)
+            "whatsapp_message" -> withScreen(view("https://wa.me/" + a.optString("phone").filter { it.isDigit() } + "?text=" + Uri.encode(a.optString("message"))), 1500)
+            "youtube_latest" -> withScreen(view("https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")) + "&sp=CAI%3D"), 2000)
             else -> "ये टूल मुझे नहीं आता"
         }
     }

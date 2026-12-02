@@ -131,6 +131,30 @@ class SaathiService : AccessibilityService() {
         return if (dispatchGesture(g, null, null)) "टैप किया" else "टैप नहीं हुआ"
     }
 
+    fun tapText(txt: String): String {
+        val root = rootInActiveWindow ?: return "स्क्रीन नहीं मिली"
+        val q = txt.trim().lowercase()
+        var best: AccessibilityNodeInfo? = null
+        fun find(n: AccessibilityNodeInfo?) {
+            if (n == null || best != null) return
+            val a = n.text?.toString()?.lowercase() ?: ""
+            val d = n.contentDescription?.toString()?.lowercase() ?: ""
+            if (n.isVisibleToUser && (a == q || d == q || (q.length > 2 && (a.contains(q) || d.contains(q))))) {
+                best = n
+                return
+            }
+            for (i in 0 until n.childCount) find(n.getChild(i))
+        }
+        find(root)
+        val n = best ?: return "इस नाम की चीज़ नहीं मिली: " + txt + ", read_screen करके देखो"
+        var c: AccessibilityNodeInfo? = n
+        while (c != null && !c.isClickable) c = c.parent
+        if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return "टैप हो गया"
+        val r = Rect()
+        n.getBoundsInScreen(r)
+        return gestureTap(r.centerX().toFloat(), r.centerY().toFloat())
+    }
+
     fun typeText(text: String): String {
         val root = rootInActiveWindow ?: return "स्क्रीन नहीं मिली"
         var f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
