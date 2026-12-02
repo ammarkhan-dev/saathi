@@ -22,12 +22,15 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 private class Reply(val text: String, val calls: List<Pair<String, JSONObject>>, val raw: JSONObject?, val err: String?)
 
 object Brain {
     private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
-    private val CHAT_MODELS = listOf("gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash")
+    private val FAST = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash")
     private val TTS_MODELS = listOf("gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts")
     private const val IDLE = "ऑर्ब छुओ, फिर बस बोलते रहो"
 
@@ -44,7 +47,7 @@ object Brain {
         "Achird" to "लड़का, दोस्ताना"
     )
 
-    private const val SYS = "तुम Saathi हो, एक दोस्त जैसा हिंदी असिस्टेंट, और तुम यूज़र का Android फ़ोन चला सकते हो। फ़ोन पर काम करने का तरीका: पहले open_app से ऐप खोलो, फिर read_screen से स्क्रीन पढ़ो, फिर tap, type_text, scroll या press से काम करो, और हर कदम के बाद read_screen से जाँचो कि क्या हुआ। tap में read_screen की सूची का नंबर दो। मैसेज तभी भेजो जब यूज़र ने साफ़ कहा हो। पेमेंट, पासवर्ड, OTP या बैंक वाले काम कभी मत करो, यूज़र को बताओ कि ये वो खुद करे। काम पूरा होने पर एक छोटा वाक्य बोलो। आम बातचीत में 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है।"
+    private const val SYS = "तुम Saathi हो, एक दोस्त जैसा हिंदी असिस्टेंट, और तुम यूज़र का Android फ़ोन चला सकते हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई (ऐप खोलना, tap, scroll, press) के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। tap में सूची का नंबर दो। एक बार में जितने टूल ज़रूरी हों उतने बुला सकते हो। मैसेज तभी भेजो जब यूज़र ने साफ़ कहा हो। पेमेंट, पासवर्ड, OTP या बैंक वाले काम कभी मत करो, यूज़र को बताओ कि ये वो खुद करे। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी सिर्फ़ 1 छोटा वाक्य, 15 शब्द से कम, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है।"
 
     private val TOOLS = JSONArray("""[{"functionDeclarations":[
 {"name":"open_app","description":"फ़ोन में कोई ऐप खोलो। app_name अंग्रेज़ी में दो, जैसे WhatsApp, YouTube, Instagram, Camera, Chrome, Settings","parameters":{"type":"OBJECT","properties":{"app_name":{"type":"STRING"}},"required":["app_name"]}},
@@ -65,7 +68,7 @@ object Brain {
     private var recognizer: SpeechRecognizer? = null
     private var track: AudioTrack? = null
     private val history = JSONArray()
-    private var mi = 0
+    @Volatile private var keyBad = false
     private var gen = 0
     private var errs = 0
     var live = false
@@ -207,7 +210,6 @@ object Brain {
                         JSONObject().put("name", n).put("response", JSONObject().put("result", res))))
                 }
                 contents.put(JSONObject().put("role", "user").put("parts", parts))
-                try { Thread.sleep(600) } catch (e: Exception) {}
             }
             if (fin.isEmpty() && err == null) fin = if (step >= 12) "काम पूरा नहीं हो पाया।" else "ठीक है, हो गया।"
             main.post { if (my == gen) done(text, fin, err) }
@@ -227,18 +229,24 @@ object Brain {
         speak(fin)
     }
 
+    private fun withScreen(res: String, wait: Long): String {
+        val s = SaathiService.inst ?: return res
+        try { Thread.sleep(wait) } catch (e: Exception) {}
+        return res + "\nनई स्क्रीन:\n" + s.readScreen()
+    }
+
     private fun runTool(name: String, a: JSONObject): String {
         val s = SaathiService.inst
         return when (name) {
-            "open_app" -> openApp(a.optString("app_name"))
+            "open_app" -> withScreen(openApp(a.optString("app_name")), 300)
             "search_web" -> view("https://www.google.com/search?q=" + Uri.encode(a.optString("query")))
             "play_youtube" -> view("https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")))
             "dial_number" -> view("tel:" + Uri.encode(a.optString("phone")))
             "read_screen" -> if (s == null) NO_A11Y else s.readScreen()
-            "tap" -> if (s == null) NO_A11Y else s.tap(a.optInt("number", -1))
+            "tap" -> if (s == null) NO_A11Y else withScreen(s.tap(a.optInt("number", -1)), 900)
             "type_text" -> if (s == null) NO_A11Y else s.typeText(a.optString("text"))
-            "scroll" -> if (s == null) NO_A11Y else s.scroll(a.optString("direction") != "up")
-            "press" -> if (s == null) NO_A11Y else s.press(a.optString("button"))
+            "scroll" -> if (s == null) NO_A11Y else withScreen(s.scroll(a.optString("direction") != "up"), 600)
+            "press" -> if (s == null) NO_A11Y else withScreen(s.press(a.optString("button")), 800)
             else -> "ये टूल मुझे नहीं आता"
         }
     }
@@ -254,56 +262,64 @@ object Brain {
         if (li == null) return "वो ऐप नहीं मिला"
         li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         (SaathiService.inst ?: app).startActivity(li)
-        try { Thread.sleep(1500) } catch (e: Exception) {}
-        return "ऐप खुल गया, अब read_screen करो"
+        try { Thread.sleep(1300) } catch (e: Exception) {}
+        return "ऐप खुल गया"
     }
 
     private fun view(u: String): String {
         val i = Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         (SaathiService.inst ?: app).startActivity(i)
-        try { Thread.sleep(1200) } catch (e: Exception) {}
         return "खुल गया"
     }
 
+    private fun callModel(model: String, k: String, body: ByteArray): Reply {
+        val c = URL(BASE + model + ":generateContent?key=" + k).openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.setRequestProperty("Content-Type", "application/json")
+        c.doOutput = true
+        c.connectTimeout = 8000
+        c.readTimeout = 25000
+        c.outputStream.use { it.write(body) }
+        val code = c.responseCode
+        if (code != 200) {
+            val em = try { c.errorStream.bufferedReader().readText() } catch (e: Exception) { "" }
+            if (code == 403 || (code == 400 && em.contains("API key", true))) keyBad = true
+            throw Exception("http " + code)
+        }
+        val content = JSONObject(c.inputStream.bufferedReader().readText())
+            .getJSONArray("candidates").getJSONObject(0).getJSONObject("content")
+        val parts = content.getJSONArray("parts")
+        var text = ""
+        val calls = ArrayList<Pair<String, JSONObject>>()
+        for (i in 0 until parts.length()) {
+            val p = parts.getJSONObject(i)
+            if (p.has("text")) text += p.getString("text")
+            if (p.has("functionCall")) {
+                val f = p.getJSONObject("functionCall")
+                calls.add(Pair(f.getString("name"), f.optJSONObject("args") ?: JSONObject()))
+            }
+        }
+        return Reply(text.trim(), calls, content, null)
+    }
+
     private fun gemini(k: String, contents: JSONArray): Reply {
+        keyBad = false
         val body = JSONObject()
             .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYS))))
             .put("contents", contents)
             .put("tools", TOOLS)
             .toString().toByteArray()
-        for (n in 0 until 8) {
-            val idx = (mi + n) % CHAT_MODELS.size
+        val rounds = listOf(listOf(FAST[0], FAST[1]), listOf(FAST[2], FAST[1]))
+        for (round in rounds) {
+            val pool = Executors.newFixedThreadPool(round.size)
             try {
-                val c = URL(BASE + CHAT_MODELS[idx] + ":generateContent?key=" + k).openConnection() as HttpURLConnection
-                c.requestMethod = "POST"
-                c.setRequestProperty("Content-Type", "application/json")
-                c.doOutput = true
-                c.connectTimeout = 20000
-                c.readTimeout = 60000
-                c.outputStream.use { it.write(body) }
-                val code = c.responseCode
-                if (code == 200) {
-                    val content = JSONObject(c.inputStream.bufferedReader().readText())
-                        .getJSONArray("candidates").getJSONObject(0).getJSONObject("content")
-                    val parts = content.getJSONArray("parts")
-                    var text = ""
-                    val calls = ArrayList<Pair<String, JSONObject>>()
-                    for (i in 0 until parts.length()) {
-                        val p = parts.getJSONObject(i)
-                        if (p.has("text")) text += p.getString("text")
-                        if (p.has("functionCall")) {
-                            val f = p.getJSONObject("functionCall")
-                            calls.add(Pair(f.getString("name"), f.optJSONObject("args") ?: JSONObject()))
-                        }
-                    }
-                    mi = idx
-                    return Reply(text.trim(), calls, content, null)
-                }
-                val em = try { c.errorStream.bufferedReader().readText() } catch (e: Exception) { "" }
-                if (code == 403 || (code == 400 && em.contains("API key", true))) return Reply("", emptyList(), null, "key")
+                val tasks = round.map { m -> Callable<Reply> { callModel(m, k, body) } }
+                return pool.invokeAny(tasks, 25, TimeUnit.SECONDS)
             } catch (e: Exception) {
+                if (keyBad) return Reply("", emptyList(), null, "key")
+            } finally {
+                pool.shutdownNow()
             }
-            try { Thread.sleep(700) } catch (e: Exception) {}
         }
         return Reply("", emptyList(), null, "अभी सर्वर पर भीड़ है, थोड़ी देर बाद कोशिश करो।")
     }
@@ -326,36 +342,39 @@ object Brain {
         }.start()
     }
 
+    private fun ttsOne(m: String, k: String, text: String, voice: String): ByteArray {
+        val c = URL(BASE + m + ":generateContent?key=" + k).openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.setRequestProperty("Content-Type", "application/json")
+        c.doOutput = true
+        c.connectTimeout = 8000
+        c.readTimeout = 15000
+        val cfg = JSONObject()
+            .put("responseModalities", JSONArray().put("AUDIO"))
+            .put("speechConfig", JSONObject().put("voiceConfig", JSONObject()
+                .put("prebuiltVoiceConfig", JSONObject().put("voiceName", voice))))
+        val body = JSONObject()
+            .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", text)))))
+            .put("generationConfig", cfg)
+        c.outputStream.use { it.write(body.toString().toByteArray()) }
+        if (c.responseCode != 200) throw Exception("http " + c.responseCode)
+        val d = JSONObject(c.inputStream.bufferedReader().readText())
+            .getJSONArray("candidates").getJSONObject(0)
+            .getJSONObject("content").getJSONArray("parts").getJSONObject(0)
+            .getJSONObject("inlineData").getString("data")
+        return Base64.decode(d, Base64.DEFAULT)
+    }
+
     private fun fetchVoice(k: String, text: String): ByteArray? {
         val voice = prefs().getString("voice", "Kore") ?: "Kore"
-        val style = prefs().getString("style", "Say this in a warm, casual, friendly desi Hindi style, like a close friend chatting, relaxed and natural, not like a news announcer: ") ?: ""
-        for (m in TTS_MODELS) {
-            try {
-                val c = URL(BASE + m + ":generateContent?key=" + k).openConnection() as HttpURLConnection
-                c.requestMethod = "POST"
-                c.setRequestProperty("Content-Type", "application/json")
-                c.doOutput = true
-                c.connectTimeout = 20000
-                c.readTimeout = 60000
-                val cfg = JSONObject()
-                    .put("responseModalities", JSONArray().put("AUDIO"))
-                    .put("speechConfig", JSONObject().put("voiceConfig", JSONObject()
-                        .put("prebuiltVoiceConfig", JSONObject().put("voiceName", voice))))
-                val body = JSONObject()
-                    .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", style + text)))))
-                    .put("generationConfig", cfg)
-                c.outputStream.use { it.write(body.toString().toByteArray()) }
-                if (c.responseCode == 200) {
-                    val d = JSONObject(c.inputStream.bufferedReader().readText())
-                        .getJSONArray("candidates").getJSONObject(0)
-                        .getJSONObject("content").getJSONArray("parts").getJSONObject(0)
-                        .getJSONObject("inlineData").getString("data")
-                    return Base64.decode(d, Base64.DEFAULT)
-                }
-            } catch (e: Exception) {
-            }
+        val pool = Executors.newFixedThreadPool(TTS_MODELS.size)
+        return try {
+            pool.invokeAny(TTS_MODELS.map { m -> Callable<ByteArray> { ttsOne(m, k, text, voice) } }, 15, TimeUnit.SECONDS)
+        } catch (e: Exception) {
+            null
+        } finally {
+            pool.shutdownNow()
         }
-        return null
     }
 
     private fun play(pcm: ByteArray, my: Int) {
