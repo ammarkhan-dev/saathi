@@ -47,7 +47,7 @@ object Brain {
         "Achird" to "लड़का, दोस्ताना"
     )
 
-    private const val SYS = "तुम Saathi हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है."
+    private const val SYS = "तुम Saathi हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ."
 
     private val TOOLS = JSONArray("""[{"functionDeclarations":[
 {"name":"open_app","description":"फ़ोन में कोई ऐप खोलो। app_name अंग्रेज़ी में दो, जैसे WhatsApp, YouTube, Instagram, Camera, Chrome, Settings","parameters":{"type":"OBJECT","properties":{"app_name":{"type":"STRING"}},"required":["app_name"]}},
@@ -63,6 +63,8 @@ object Brain {
 {"name":"open_url","description":"कोई वेबसाइट लिंक खोलो","parameters":{"type":"OBJECT","properties":{"url":{"type":"STRING"}},"required":["url"]}},
 {"name":"whatsapp_message","description":"किसी नंबर के WhatsApp चैट में संदेश लिखकर खोलो। phone देश कोड के साथ बिना प्लस के। भेजने के लिए बाद में Send टैप करना होगा","parameters":{"type":"OBJECT","properties":{"phone":{"type":"STRING"},"message":{"type":"STRING"}},"required":["phone","message"]}},
 {"name":"youtube_latest","description":"YouTube पर किसी चैनल या विषय के सबसे नए वीडियो खोजो","parameters":{"type":"OBJECT","properties":{"query":{"type":"STRING"}},"required":["query"]}},
+{"name":"remember","description":"यूज़र की कोई बात हमेशा के लिए याद रखो। kind: fact (यूज़र के बारे में बात, पसंद, नंबर), style (यूज़र के बोलने या लिखने का तरीका, उसके असली मैसेज के उदाहरण), routine (कोई काम जो यूज़र बार-बार करवाता है, उसके कदम)","parameters":{"type":"OBJECT","properties":{"kind":{"type":"STRING"},"text":{"type":"STRING"}},"required":["kind","text"]}},
+{"name":"forget","description":"याद की हुई बातें मिटाओ। word में वो शब्द दो जिसकी बातें मिटानी हैं, या all","parameters":{"type":"OBJECT","properties":{"word":{"type":"STRING"}},"required":["word"]}},
 {"name":"dial_number","description":"फ़ोन का डायलर खोलकर नंबर लगाओ","parameters":{"type":"OBJECT","properties":{"phone":{"type":"STRING"}},"required":["phone"]}}
 ]}]""")
 
@@ -257,8 +259,48 @@ object Brain {
             "open_url" -> withScreen(view(a.optString("url")), 1500)
             "whatsapp_message" -> withScreen(view("https://wa.me/" + a.optString("phone").filter { it.isDigit() } + "?text=" + Uri.encode(a.optString("message"))), 1500)
             "youtube_latest" -> withScreen(view("https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")) + "&sp=CAI%3D"), 2000)
+            "remember" -> remember(a.optString("kind"), a.optString("text"))
+            "forget" -> forget(a.optString("word"))
             else -> "ये टूल मुझे नहीं आता"
         }
+    }
+
+    private fun notes(): MutableList<String> {
+        val raw = prefs().getString("notes", "") ?: ""
+        return raw.split("\n").filter { it.isNotBlank() }.toMutableList()
+    }
+
+    private fun saveNotes(l: List<String>) {
+        prefs().edit().putString("notes", l.takeLast(60).joinToString("\n")).apply()
+    }
+
+    private fun memoryBlock(): String {
+        val l = notes()
+        if (l.isEmpty()) return ""
+        var m = "\n\nयूज़र के बारे में तुम्हें ये याद है, इनका इस्तेमाल करो:\n" + l.joinToString("\n")
+        if (l.any { it.startsWith("बोलने का तरीका") }) {
+            m += "\nयूज़र की जैसी भाषा और लहजे में बात करो और उसके नाम से संदेश लिखो।"
+        }
+        return m
+    }
+
+    private fun remember(kind: String, text: String): String {
+        val prefix = when (kind) {
+            "style" -> "बोलने का तरीका: "
+            "routine" -> "रूटीन: "
+            else -> "बात: "
+        }
+        val l = notes()
+        l.add(prefix + text.replace("\n", " "))
+        saveNotes(l)
+        return "याद कर लिया"
+    }
+
+    private fun forget(word: String): String {
+        val l = notes()
+        val keep = if (word.isBlank() || word == "all") emptyList<String>() else l.filter { !it.contains(word, true) }
+        saveNotes(keep)
+        return "भूल गया, " + (l.size - keep.size) + " बातें हटीं"
     }
 
     private const val NO_A11Y = "फ़ोन कंट्रोल की सेवा चालू नहीं है। यूज़र को बोलो कि Settings में Accessibility में Saathi चालू करे।"
@@ -315,7 +357,7 @@ object Brain {
     private fun gemini(k: String, contents: JSONArray): Reply {
         keyBad = false
         val body = JSONObject()
-            .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYS))))
+            .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYS + memoryBlock()))))
             .put("contents", contents)
             .put("tools", TOOLS)
             .toString().toByteArray()
