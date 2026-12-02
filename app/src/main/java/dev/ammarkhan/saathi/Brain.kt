@@ -328,6 +328,7 @@ object Brain {
 
     private fun fetchVoice(k: String, text: String): ByteArray? {
         val voice = prefs().getString("voice", "Kore") ?: "Kore"
+        val style = prefs().getString("style", "Say this in a warm, casual, friendly desi Hindi style, like a close friend chatting, relaxed and natural, not like a news announcer: ") ?: ""
         for (m in TTS_MODELS) {
             try {
                 val c = URL(BASE + m + ":generateContent?key=" + k).openConnection() as HttpURLConnection
@@ -341,7 +342,7 @@ object Brain {
                     .put("speechConfig", JSONObject().put("voiceConfig", JSONObject()
                         .put("prebuiltVoiceConfig", JSONObject().put("voiceName", voice))))
                 val body = JSONObject()
-                    .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", text)))))
+                    .put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", style + text)))))
                     .put("generationConfig", cfg)
                 c.outputStream.use { it.write(body.toString().toByteArray()) }
                 if (c.responseCode == 200) {
