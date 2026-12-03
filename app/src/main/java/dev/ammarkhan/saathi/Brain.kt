@@ -415,6 +415,10 @@ object Brain {
 
     fun clearChats() { prefs().edit().remove("chats").remove("cur").apply() }
 
+    fun notesList(): List<String> = notes()
+    fun deleteNote(i: Int) { val l = notes(); if (i in l.indices) { l.removeAt(i); saveNotes(l) } }
+    fun clearNotes() { saveNotes(emptyList()) }
+
     fun persona(): String = prefs().getString("persona", "chat") ?: "chat"
     fun setPersona(p: String) { prefs().edit().putString("persona", p).apply() }
 
