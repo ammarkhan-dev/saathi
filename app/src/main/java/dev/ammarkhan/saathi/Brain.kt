@@ -134,6 +134,12 @@ object Brain {
             am.isSpeakerphoneOn = on
         } catch (e: Exception) {}
     }
+    fun keepAlive(on: Boolean) {
+        try {
+            val i = Intent(app, KeepAlive::class.java)
+            if (on) app.startForegroundService(i) else app.stopService(i)
+        } catch (e: Exception) {}
+    }
     fun hasMic(): Boolean = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     fun toggle() { Live.toggle() }
 
@@ -294,7 +300,18 @@ object Brain {
         prefs().edit().putString("notes", l.takeLast(60).joinToString("\n")).apply()
     }
 
-    fun memoryBlock(): String {
+    fun persona(): String = prefs().getString("persona", "chat") ?: "chat"
+    fun setPersona(p: String) { prefs().edit().putString("persona", p).apply() }
+
+    fun personaBlock(): String = when (persona()) {
+        "study" -> "\n\nमोड: Study Buddy। यूज़र JEE 2027 की तैयारी कर रहा है। Physics, Chemistry और Maths के doubts step-by-step सरल भाषा में समझाओ, NCERT से जोड़ो, formula याद करवाओ, और माँगने पर JEE-स्तर के सवाल दो और यूज़र के जवाब जाँचो। जवाब छोटे हिस्सों में दो और बीच-बीच में एक चेक सवाल पूछो। जिस बात का पक्का पता न हो, उसे साफ़ बोल दो। बोले जाने वाले जवाब में फ़ॉर्मूले शब्दों में बोलो।"
+        "coach" -> "\n\nमोड: English Coach (यह मोड भाषा के ऊपर वाले नियम से ऊपर है, इसलिए बातचीत English में करो)। यूज़र की speaking practice करवाओ। हर जवाब में पहले उसकी बात का जवाब दो, फिर अगर grammar या word की गलती थी तो एक छोटा सुधार बताओ (गलत वाक्य, सही वाक्य, एक लाइन में कारण), और एक नया उपयोगी word या phrase सिखाओ। फिर एक सवाल पूछकर बातचीत आगे बढ़ाओ। लहजा हौसला बढ़ाने वाला रखो। सुधार समझाने के लिए ज़रूरत हो तो थोड़ी Hinglish इस्तेमाल करो।"
+        else -> ""
+    }
+
+    fun memoryBlock(): String = personaBlock() + memoryBlock0()
+
+    private fun memoryBlock0(): String {
         val l = notes()
         if (l.isEmpty()) return ""
         var m = "\n\nयूज़र के बारे में तुम्हें ये याद है, इनका इस्तेमाल करो:\n" + l.joinToString("\n")

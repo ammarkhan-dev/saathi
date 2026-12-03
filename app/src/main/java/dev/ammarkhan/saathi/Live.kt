@@ -58,6 +58,7 @@ object Live {
         Brain.stopLive()
         active = true
         Brain.audioMode(true)
+        Brain.keepAlive(true)
         modelIdx = 0
         connect(k)
     }
@@ -70,6 +71,7 @@ object Live {
 
     private fun teardown() {
         Brain.audioMode(false)
+        Brain.keepAlive(false)
         session++
         ready = false
         try { ws?.close(1000, null) } catch (e: Exception) {}

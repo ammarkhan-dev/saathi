@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var voiceChip: TextView
     private lateinit var langChip: TextView
     private lateinit var muteChip: TextView
+    private lateinit var modeChip: TextView
     private val hook: (Int, String, String) -> Unit = { m, s, r ->
         orb.mode = m
         status.text = s
@@ -110,6 +111,12 @@ class MainActivity : Activity() {
         chips.addView(langChip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).also { it.setMargins(0, 0, dp(10), 0) })
         chips.addView(muteChip)
         root.addView(chips)
+        modeChip = chip()
+        modeChip.setOnClickListener { pickMode() }
+        val row2 = LinearLayout(this)
+        row2.setPadding(0, dp(10), 0, 0)
+        row2.addView(modeChip)
+        root.addView(row2)
 
         access = TextView(this)
         access.textSize = 12f
@@ -174,8 +181,8 @@ class MainActivity : Activity() {
 
         setContentView(root)
 
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1)
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED || checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO, "android.permission.POST_NOTIFICATIONS"), 1)
         }
         if (Brain.key().isEmpty()) askKey()
     }
@@ -206,6 +213,7 @@ class MainActivity : Activity() {
         val g = if (girls.any { it.first == v }) "♀" else "♂"
         voiceChip.text = g + " " + v + "  ▾"
         val i = langKeys.indexOf(Brain.lang()).let { if (it < 0) 0 else it }
+        modeChip.text = "🧠 " + modeName() + "  ▾"
         muteChip.text = if (Live.muted) "🔇 Muted" else "🎙 Mute"
         langChip.text = "🌐 " + langNames[i].substringBefore(" (") + "  ▾"
     }
@@ -226,6 +234,25 @@ class MainActivity : Activity() {
                 Brain.setVoice(items[i].first)
                 refreshChips()
                 Brain.speak(sample())
+            }
+            .show()
+    }
+
+    private val modeKeys = arrayOf("chat", "study", "coach")
+    private val modeNames = arrayOf("Friend chat", "Study buddy (JEE)", "English coach")
+
+    private fun modeName(): String {
+        val i = modeKeys.indexOf(Brain.persona())
+        return modeNames[if (i < 0) 0 else i]
+    }
+
+    private fun pickMode() {
+        AlertDialog.Builder(this)
+            .setTitle("Choose a mode")
+            .setItems(modeNames) { _, i ->
+                Brain.setPersona(modeKeys[i])
+                refreshChips()
+                if (Live.active) Live.stop()
             }
             .show()
     }
