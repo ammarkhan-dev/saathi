@@ -47,9 +47,9 @@ object Brain {
         "Achird" to "लड़का, दोस्ताना"
     )
 
-    private const val SYS = "तुम Elara हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ."
+    const val SYS = "तुम Elara हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ."
 
-    private val TOOLS = JSONArray("""[{"functionDeclarations":[
+    val TOOLS = JSONArray("""[{"functionDeclarations":[
 {"name":"open_app","description":"फ़ोन में कोई ऐप खोलो। app_name अंग्रेज़ी में दो, जैसे WhatsApp, YouTube, Instagram, Camera, Chrome, Settings","parameters":{"type":"OBJECT","properties":{"app_name":{"type":"STRING"}},"required":["app_name"]}},
 {"name":"read_screen","description":"अभी स्क्रीन पर जो दिख रहा है उसकी नंबर वाली सूची पढ़ो"},
 {"name":"tap","description":"read_screen की सूची के नंबर वाली चीज़ पर टैप करो","parameters":{"type":"OBJECT","properties":{"number":{"type":"INTEGER"}},"required":["number"]}},
@@ -113,20 +113,21 @@ object Brain {
     fun lang(): String = prefs().getString("lang", "hinglish") ?: "hinglish"
     fun setLang(l: String) { prefs().edit().putString("lang", l).apply() }
 
-    private fun langBlock(): String = when (lang()) {
+    fun langBlock(): String = when (lang()) {
         "english" -> "\n\nभाषा का नियम (सबसे ज़रूरी): सिर्फ़ सरल, साफ़ English में जवाब दो।"
         "hindi" -> "\n\nभाषा का नियम (सबसे ज़रूरी): जवाब शुद्ध हिंदी में देवनागरी लिपि में दो।"
         else -> "\n\nभाषा का नियम (सबसे ज़रूरी): जवाब Hinglish में दो, यानी हिंदी और English का मिश्रण रोमन अक्षरों में, जैसे दोस्त WhatsApp पर बात करते हैं। देवनागरी मत लिखो।"
     }
 
-    private fun emit(m: Int, s: String, r: String? = null) {
+    fun emit(m: Int, s: String, r: String? = null) {
         mode = m
         status = s
         if (r != null) lastReply = r
         for (h in hooks.toList()) h(m, s, lastReply)
     }
 
-    fun toggle() { if (live) stopLive() else startLive() }
+    fun hasMic(): Boolean = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    fun toggle() { Live.toggle() }
 
     private fun startLive() {
         if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -201,6 +202,7 @@ object Brain {
         JSONObject().put("role", role).put("parts", JSONArray().put(JSONObject().put("text", text)))
 
     fun ask(text: String) {
+        if (Live.active) { Live.sendText(text); return }
         val k = key()
         if (k.isEmpty()) { emit(0, "Open Elara once and add your Gemini key"); return }
         stopAudio()
@@ -252,7 +254,7 @@ object Brain {
         return res + "\nनई स्क्रीन:\n" + s.readScreen()
     }
 
-    private fun runTool(name: String, a: JSONObject): String {
+    fun runTool(name: String, a: JSONObject): String {
         val s = SaathiService.inst
         return when (name) {
             "open_app" -> withScreen(openApp(a.optString("app_name")), 300)
@@ -284,7 +286,7 @@ object Brain {
         prefs().edit().putString("notes", l.takeLast(60).joinToString("\n")).apply()
     }
 
-    private fun memoryBlock(): String {
+    fun memoryBlock(): String {
         val l = notes()
         if (l.isEmpty()) return ""
         var m = "\n\nयूज़र के बारे में तुम्हें ये याद है, इनका इस्तेमाल करो:\n" + l.joinToString("\n")
