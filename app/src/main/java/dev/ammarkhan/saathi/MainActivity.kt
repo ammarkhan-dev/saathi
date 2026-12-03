@@ -234,6 +234,11 @@ class MainActivity : Activity() {
         micBtn.background = mg
         micBtn.setOnClickListener { Brain.toggle() }
         row.addView(micBtn, LinearLayout.LayoutParams(dp(62), dp(62)))
+        val cam = roundBtn("📷", 48) { showCamera() }
+        val cl = LinearLayout.LayoutParams(dp(48), dp(48))
+        cl.setMargins(dp(10), 0, 0, 0)
+        cam.layoutParams = cl
+        row.addView(cam)
         input = EditText(this)
         input.hint = "Type a message..."
         input.setHintTextColor(Color.parseColor("#64748B"))
@@ -356,6 +361,9 @@ class MainActivity : Activity() {
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
         val uri = data?.data
+        val cu = camUri
+        if (res == RESULT_OK && req == 31 && cu != null) { handlePhoto(cu); return }
+        if (res == RESULT_OK && req == 32 && uri != null) { handlePhoto(uri); return }
         if (req == 21 && res == RESULT_OK && uri != null) {
             try {
                 val o1 = BitmapFactory.Options()
@@ -373,6 +381,81 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 Toast.makeText(this, "Could not load that photo", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private var camUri: android.net.Uri? = null
+
+    private fun showCamera() {
+        AlertDialog.Builder(this)
+            .setTitle("Show Elara something")
+            .setItems(arrayOf("📷 Take a photo", "🖼 Choose from gallery")) { _, i ->
+                if (i == 0) {
+                    val v = android.content.ContentValues()
+                    v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "elara_" + System.currentTimeMillis() + ".jpg")
+                    v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    val u = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)
+                    if (u == null) {
+                        Toast.makeText(this, "Could not open the camera", Toast.LENGTH_SHORT).show()
+                    } else {
+                        camUri = u
+                        val c = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                        c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u)
+                        try {
+                            startActivityForResult(c, 31)
+                        } catch (e: Exception) {
+                            Toast.makeText(this, "No camera app found", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    val g = Intent(Intent.ACTION_GET_CONTENT)
+                    g.type = "image/*"
+                    startActivityForResult(g, 32)
+                }
+            }
+            .show()
+    }
+
+    private fun handlePhoto(uri: android.net.Uri) {
+        try {
+            val o1 = BitmapFactory.Options()
+            o1.inJustDecodeBounds = true
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o1) }
+            var s = 1
+            while (o1.outHeight / s > 1400 || o1.outWidth / s > 1400) s *= 2
+            val o2 = BitmapFactory.Options()
+            o2.inSampleSize = s
+            val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o2) }
+            if (bmp == null) {
+                Toast.makeText(this, "Could not read that photo", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val rot = try {
+                contentResolver.openInputStream(uri)?.use {
+                    android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
+                } ?: 1
+            } catch (e: Exception) { 1 }
+            val deg = when (rot) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
+            val fixed = if (deg != 0f) {
+                val m = android.graphics.Matrix()
+                m.postRotate(deg)
+                Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+            } else bmp
+            val bo = java.io.ByteArrayOutputStream()
+            fixed.compress(Bitmap.CompressFormat.JPEG, 80, bo)
+            val b64 = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP)
+            val e = EditText(this)
+            e.setText("Ye kya hai?")
+            AlertDialog.Builder(this)
+                .setTitle("Ask about this photo")
+                .setView(e)
+                .setPositiveButton("Ask") { _, _ ->
+                    Live.sendImage(b64, e.text.toString().trim().ifEmpty { "What is this?" })
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not use that photo", Toast.LENGTH_SHORT).show()
         }
     }
 

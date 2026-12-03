@@ -33,6 +33,7 @@ object Live {
     private val q = LinkedBlockingQueue<ByteArray>()
     @Volatile var active = false
     @Volatile private var pending: String? = null
+    @Volatile private var pendingImg: Pair<String, String>? = null
     @Volatile var muted = false
 
     fun toggleMute() {
@@ -134,6 +135,24 @@ object Live {
         return JSONObject().put("setup", s)
     }
 
+    fun sendImage(b64: String, q: String) {
+        if (active && ready) {
+            doSendImage(b64, q)
+        } else {
+            pendingImg = Pair(b64, q)
+            if (!active) start()
+        }
+    }
+
+    private fun doSendImage(b64: String, q: String) {
+        ws?.send(JSONObject().put("realtimeInput", JSONObject().put("video",
+            JSONObject().put("data", b64).put("mimeType", "image/jpeg"))).toString())
+        ws?.send(JSONObject().put("realtimeInput", JSONObject().put("text", "I just showed you a photo. " + q)).toString())
+        uText = q
+        bText = ""
+        ui(2, "Looking...", transcript())
+    }
+
     fun sendText(t: String) {
         ws?.send(JSONObject().put("realtimeInput", JSONObject().put("text", t)).toString())
         uText = t
@@ -149,6 +168,7 @@ object Live {
             startMic()
             ui(1, "Listening...")
             pending?.let { pending = null; sendText(it) }
+            pendingImg?.let { pendingImg = null; doSendImage(it.first, it.second) }
             return
         }
         val sc = d.optJSONObject("serverContent")
