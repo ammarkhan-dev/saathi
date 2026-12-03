@@ -35,6 +35,7 @@ object Live {
     @Volatile private var pending: String? = null
     @Volatile private var pendingImg: Pair<String, String>? = null
     @Volatile var muted = false
+    @Volatile var level = 0f
 
     fun toggleMute() {
         if (!active) return
@@ -153,6 +154,21 @@ object Live {
         ui(2, "Looking...", transcript())
     }
 
+    private fun calcLevel(b: ByteArray): Float {
+        var sum = 0.0
+        var n = 0
+        var i = 0
+        while (i + 1 < b.size) {
+            val v = ((b[i + 1].toInt() shl 8) or (b[i].toInt() and 0xFF)).toShort().toInt()
+            sum += (v * v).toDouble()
+            n++
+            i += 16
+        }
+        if (n == 0) return 0f
+        val rms = Math.sqrt(sum / n) / 32768.0
+        return (rms * 5).coerceAtMost(1.0).toFloat()
+    }
+
     fun sendFrame(b64: String): Boolean {
         if (!active || !ready) return false
         ws?.send(JSONObject().put("realtimeInput", JSONObject().put("video",
@@ -255,7 +271,9 @@ object Live {
         val my = session
         Thread {
             while (my == session) {
-                val b = q.poll(200, TimeUnit.MILLISECONDS) ?: continue
+                val b = q.poll(200, TimeUnit.MILLISECONDS)
+                if (b == null) { level = 0f; continue }
+                level = calcLevel(b)
                 try { t.write(b, 0, b.size) } catch (e: Exception) {}
             }
         }.start()

@@ -42,6 +42,9 @@ class MainActivity : Activity() {
     private lateinit var micBtn: TextView
     private val main = Handler(Looper.getMainLooper())
     private var breath: ValueAnimator? = null
+    private lateinit var glow: View
+    private var curMode = 0
+    private var smooth = 0f
 
     private val fade = Runnable {
         bubbles.animate().alpha(0f).translationY(-dp(40).toFloat()).setDuration(700).start()
@@ -49,6 +52,8 @@ class MainActivity : Activity() {
 
     private val hook: (Int, String, String) -> Unit = { m, s, r ->
         orb.mode = m
+        curMode = m
+        setGlowColor(m)
         statusText.text = s
         statusText.setTextColor(when (m) {
             1 -> Color.parseColor("#22D3EE")
@@ -154,6 +159,18 @@ class MainActivity : Activity() {
                 Color.parseColor("#EE04060F"), Color.parseColor("#FF04060F"))
         )
         root.addView(scrim, FrameLayout.LayoutParams(mp, mp))
+        glow = View(this)
+        val gd = GradientDrawable()
+        gd.setColor(Color.TRANSPARENT)
+        gd.cornerRadius = dp(34).toFloat()
+        gd.setStroke(dp(3), Color.parseColor("#A78BFA"))
+        glow.background = gd
+        glow.alpha = 0f
+        root.addView(glow, FrameLayout.LayoutParams(mp, mp))
+        avatar.post {
+            avatar.pivotX = avatar.width / 2f
+            avatar.pivotY = avatar.height * 0.35f
+        }
 
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
@@ -276,14 +293,14 @@ class MainActivity : Activity() {
         orb.mode = Brain.mode
         statusText.text = Brain.status
         refreshTop()
-        breath = ValueAnimator.ofFloat(1f, 1.03f).apply {
+        breath = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 3200
             repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
+            repeatMode = ValueAnimator.RESTART
             addUpdateListener {
-                val v = it.animatedValue as Float
-                avatar.scaleX = v
-                avatar.scaleY = v
+                frame()
+                
+                
             }
             start()
         }
@@ -294,6 +311,33 @@ class MainActivity : Activity() {
         breath?.cancel()
         main.removeCallbacks(fade)
         super.onPause()
+    }
+
+    private fun setGlowColor(m: Int) {
+        val c = when (m) {
+            1 -> "#22D3EE"
+            2 -> "#F59E0B"
+            else -> "#A78BFA"
+        }
+        (glow.background as GradientDrawable).setStroke(dp(3), Color.parseColor(c))
+    }
+
+    private fun frame() {
+        val t = System.currentTimeMillis() / 1000.0
+        val speaking = curMode == 3
+        smooth = smooth * 0.7f + (if (speaking) Live.level else 0f) * 0.3f
+        val sc = 1.02f + 0.01f * Math.sin(t * 1.3).toFloat() + smooth * 0.035f
+        avatar.scaleX = sc
+        avatar.scaleY = sc
+        avatar.rotation = (Math.sin(t * 0.7) * (if (curMode == 2) 1.4 else 0.6)).toFloat()
+        avatar.translationX = (Math.sin(t * 0.5) * dp(3)).toFloat()
+        val target = when (curMode) {
+            1 -> 0.55f + 0.25f * Math.sin(t * 3).toFloat()
+            2 -> 0.45f + 0.35f * Math.sin(t * 5).toFloat()
+            3 -> 0.35f + 0.65f * smooth
+            else -> 0f
+        }
+        glow.alpha = glow.alpha * 0.8f + target * 0.2f
     }
 
     private fun online(): Boolean {
