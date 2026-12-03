@@ -245,8 +245,8 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private val modeKeys = arrayOf("chat", "study", "coach")
-    private val modeNames = arrayOf("Friend chat", "Study buddy (JEE)", "English coach")
+    private val modeKeys = arrayOf("chat", "study", "coach", "jigri")
+    private val modeNames = arrayOf("Friend chat", "Study buddy (JEE)", "English coach", "Jigri dost")
 
     private fun modeName(): String {
         val i = modeKeys.indexOf(Brain.persona())
