@@ -32,6 +32,7 @@ object Live {
     private var track: AudioTrack? = null
     private val q = LinkedBlockingQueue<ByteArray>()
     @Volatile var active = false
+    @Volatile private var pending: String? = null
     @Volatile var muted = false
 
     fun toggleMute() {
@@ -51,7 +52,8 @@ object Live {
 
     fun toggle() { if (active) stop() else start() }
 
-    fun start() {
+    fun start(first: String? = null) {
+        pending = first
         val k = Brain.key()
         if (k.isEmpty()) { ui(0, "Open Elara once and add your Gemini key"); return }
         if (!Brain.hasMic()) { ui(0, "Open Elara once and allow the microphone"); return }
@@ -146,6 +148,7 @@ object Live {
             startPlayer()
             startMic()
             ui(1, "Listening...")
+            pending?.let { pending = null; sendText(it) }
             return
         }
         val sc = d.optJSONObject("serverContent")

@@ -217,6 +217,7 @@ object Brain {
 
     fun ask(text: String) {
         if (Live.active) { Live.sendText(text); return }
+        if (key().isNotEmpty() && hasMic()) { Live.start(text); return }
         val k = key()
         if (k.isEmpty()) { emit(0, "Open Elara once and add your Gemini key"); return }
         stopAudio()
