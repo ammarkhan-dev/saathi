@@ -24,10 +24,12 @@ class MainActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var voiceChip: TextView
     private lateinit var langChip: TextView
+    private lateinit var muteChip: TextView
     private val hook: (Int, String, String) -> Unit = { m, s, r ->
         orb.mode = m
         status.text = s
         reply.text = r
+        refreshChips()
     }
 
     private val girls = listOf(
@@ -98,12 +100,15 @@ class MainActivity : Activity() {
         chips.setPadding(0, dp(14), 0, 0)
         voiceChip = chip()
         langChip = chip()
+        muteChip = chip()
         voiceChip.setOnClickListener { pickVoice() }
         langChip.setOnClickListener { pickLang() }
+        muteChip.setOnClickListener { Live.toggleMute(); refreshChips() }
         val gap = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         gap.setMargins(0, 0, dp(10), 0)
         chips.addView(voiceChip, gap)
-        chips.addView(langChip)
+        chips.addView(langChip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).also { it.setMargins(0, 0, dp(10), 0) })
+        chips.addView(muteChip)
         root.addView(chips)
 
         access = TextView(this)
@@ -201,6 +206,7 @@ class MainActivity : Activity() {
         val g = if (girls.any { it.first == v }) "♀" else "♂"
         voiceChip.text = g + " " + v + "  ▾"
         val i = langKeys.indexOf(Brain.lang()).let { if (it < 0) 0 else it }
+        muteChip.text = if (Live.muted) "🔇 Muted" else "🎙 Mute"
         langChip.text = "🌐 " + langNames[i].substringBefore(" (") + "  ▾"
     }
 

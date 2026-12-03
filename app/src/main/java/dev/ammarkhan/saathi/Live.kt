@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
 
 object Live {
     // true = speaker mode: mic pauses while Elara talks (no echo). false = earphones: you can interrupt her.
-    private const val ECHO_GUARD = true
+    private const val ECHO_GUARD = false
     private val MODELS = listOf("gemini-3.8-live", "gemini-2.5-flash-native-audio-latest")
     private val main = Handler(Looper.getMainLooper())
     private val client = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
@@ -32,6 +32,13 @@ object Live {
     private var track: AudioTrack? = null
     private val q = LinkedBlockingQueue<ByteArray>()
     @Volatile var active = false
+    @Volatile var muted = false
+
+    fun toggleMute() {
+        if (!active) return
+        muted = !muted
+        ui(if (muted) 0 else 1, if (muted) "Muted - tap Mute to resume" else "Listening...")
+    }
     @Volatile private var ready = false
     @Volatile private var session = 0
     @Volatile private var speakingUntil = 0L
@@ -50,6 +57,7 @@ object Live {
         if (!Brain.hasMic()) { ui(0, "Open Elara once and allow the microphone"); return }
         Brain.stopLive()
         active = true
+        Brain.audioMode(true)
         modelIdx = 0
         connect(k)
     }
@@ -61,6 +69,7 @@ object Live {
     }
 
     private fun teardown() {
+        Brain.audioMode(false)
         session++
         ready = false
         try { ws?.close(1000, null) } catch (e: Exception) {}
@@ -75,6 +84,7 @@ object Live {
         ready = false
         uText = ""
         bText = ""
+        muted = false
         ui(2, "Connecting...")
         val url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + k
         ws = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
@@ -116,6 +126,7 @@ object Live {
             .put("tools", Brain.TOOLS)
             .put("inputAudioTranscription", JSONObject())
             .put("outputAudioTranscription", JSONObject())
+            .put("realtimeInputConfig", JSONObject().put("automaticActivityDetection", JSONObject().put("startOfSpeechSensitivity", "START_SENSITIVITY_LOW")))
         return JSONObject().put("setup", s)
     }
 
@@ -189,7 +200,7 @@ object Live {
         val min = AudioTrack.getMinBufferSize(24000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -237,6 +248,7 @@ object Live {
                 val n = r.read(buf, 0, buf.size)
                 if (n < 0) break
                 if (n == 0) continue
+                if (muted) continue
                 if (ECHO_GUARD && System.currentTimeMillis() < speakingUntil + 350) continue
                 val b64 = Base64.encodeToString(buf, 0, n, Base64.NO_WRAP)
                 val m = JSONObject().put("realtimeInput", JSONObject().put("audio",

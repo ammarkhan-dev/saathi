@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.net.Uri
 import android.os.Bundle
@@ -126,6 +127,13 @@ object Brain {
         for (h in hooks.toList()) h(m, s, lastReply)
     }
 
+    fun audioMode(on: Boolean) {
+        try {
+            val am = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.mode = if (on) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+            am.isSpeakerphoneOn = on
+        } catch (e: Exception) {}
+    }
     fun hasMic(): Boolean = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     fun toggle() { Live.toggle() }
 
