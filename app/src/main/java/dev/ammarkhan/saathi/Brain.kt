@@ -76,6 +76,7 @@ object Brain {
     private var track: AudioTrack? = null
     private val history = JSONArray()
     @Volatile private var keyBad = false
+    @Volatile private var ttsErr = ""
     private var gen = 0
     private var errs = 0
     var live = false
@@ -394,7 +395,7 @@ object Brain {
             main.post {
                 if (my == gen) {
                     if (pcm == null) {
-                        tts?.language = if (lang() == "english") Locale("en", "IN") else Locale("hi", "IN"); tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fb" + my)
+                        emit(3, "Backup voice (" + ttsErr + ")"); tts?.language = if (lang() == "english") Locale("en", "IN") else Locale("hi", "IN"); tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fb" + my)
                     } else {
                         Thread { play(pcm, my) }.start()
                     }
@@ -432,6 +433,7 @@ object Brain {
         return try {
             pool.invokeAny(TTS_MODELS.map { m -> Callable<ByteArray> { ttsOne(m, k, text, voice) } }, 15, TimeUnit.SECONDS)
         } catch (e: Exception) {
+            ttsErr = (e.message ?: "unknown").takeLast(60)
             null
         } finally {
             pool.shutdownNow()
