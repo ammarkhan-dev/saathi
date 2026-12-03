@@ -32,7 +32,7 @@ object Brain {
     private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
     private val FAST = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash")
     private val TTS_MODELS = listOf("gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts")
-    private const val IDLE = "ऑर्ब छुओ, फिर बस बोलते रहो"
+    private const val IDLE = "Tap the orb and start talking"
 
     val VOICES = listOf(
         "Kore" to "लड़की, साफ़ और दमदार",
@@ -47,7 +47,7 @@ object Brain {
         "Achird" to "लड़का, दोस्ताना"
     )
 
-    private const val SYS = "तुम Saathi हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ."
+    private const val SYS = "तुम Elara हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ."
 
     private val TOOLS = JSONArray("""[{"functionDeclarations":[
 {"name":"open_app","description":"फ़ोन में कोई ऐप खोलो। app_name अंग्रेज़ी में दो, जैसे WhatsApp, YouTube, Instagram, Camera, Chrome, Settings","parameters":{"type":"OBJECT","properties":{"app_name":{"type":"STRING"}},"required":["app_name"]}},
@@ -108,6 +108,15 @@ object Brain {
     fun key(): String = prefs().getString("key", "") ?: ""
     fun setKey(k: String) { prefs().edit().putString("key", k).apply() }
     fun setVoice(v: String) { prefs().edit().putString("voice", v).apply() }
+    fun voice(): String = prefs().getString("voice", "Kore") ?: "Kore"
+    fun lang(): String = prefs().getString("lang", "hinglish") ?: "hinglish"
+    fun setLang(l: String) { prefs().edit().putString("lang", l).apply() }
+
+    private fun langBlock(): String = when (lang()) {
+        "english" -> "\n\nभाषा का नियम (सबसे ज़रूरी): सिर्फ़ सरल, साफ़ English में जवाब दो।"
+        "hindi" -> "\n\nभाषा का नियम (सबसे ज़रूरी): जवाब शुद्ध हिंदी में देवनागरी लिपि में दो।"
+        else -> "\n\nभाषा का नियम (सबसे ज़रूरी): जवाब Hinglish में दो, यानी हिंदी और English का मिश्रण रोमन अक्षरों में, जैसे दोस्त WhatsApp पर बात करते हैं। देवनागरी मत लिखो।"
+    }
 
     private fun emit(m: Int, s: String, r: String? = null) {
         mode = m
@@ -120,11 +129,11 @@ object Brain {
 
     private fun startLive() {
         if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            emit(0, "पहले Saathi ऐप खोलकर माइक की इजाज़त दो")
+            emit(0, "Open Elara once and allow the microphone")
             return
         }
         if (key().isEmpty()) {
-            emit(0, "पहले Saathi ऐप खोलकर कुंजी डालो")
+            emit(0, "Open Elara once and add your Gemini key")
             return
         }
         live = true
@@ -149,14 +158,14 @@ object Brain {
     private fun listen() {
         if (!SpeechRecognizer.isRecognitionAvailable(app)) {
             live = false
-            emit(0, "इस फ़ोन में आवाज़ पहचान नहीं मिली, ऐप में टाइप करो")
+            emit(0, "Speech recognition is not available, type instead")
             return
         }
         recognizer?.destroy()
         val r = SpeechRecognizer.createSpeechRecognizer(app)
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(p: Bundle?) { emit(1, "सुन रहा हूँ...") }
+            override fun onReadyForSpeech(p: Bundle?) { emit(1, "Listening...") }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(v: Float) {}
             override fun onBufferReceived(b: ByteArray?) {}
@@ -166,7 +175,7 @@ object Brain {
                     main.postDelayed({ if (live) listen() }, 400)
                 } else {
                     live = false
-                    emit(0, "सुनाई नहीं दिया, ऑर्ब फिर छुओ")
+                    emit(0, "Did not catch that, tap the orb again")
                 }
             }
             override fun onResults(b: Bundle?) {
@@ -183,7 +192,7 @@ object Brain {
         })
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (lang() == "english") "en-IN" else "hi-IN")
         r.startListening(i)
     }
 
@@ -192,10 +201,10 @@ object Brain {
 
     fun ask(text: String) {
         val k = key()
-        if (k.isEmpty()) { emit(0, "पहले Saathi ऐप खोलकर कुंजी डालो"); return }
+        if (k.isEmpty()) { emit(0, "Open Elara once and add your Gemini key"); return }
         stopAudio()
         val my = gen
-        emit(2, "सोच रहा हूँ...", "तुम: " + text)
+        emit(2, "Thinking...", "You: " + text)
         Thread {
             val contents = JSONArray()
             for (i in 0 until history.length()) contents.put(history.get(i))
@@ -226,13 +235,13 @@ object Brain {
     private fun done(q: String, fin: String, err: String?) {
         if (err != null) {
             live = false
-            emit(0, if (err == "key") "कुंजी सही नहीं लग रही। Saathi ऐप में नाम को देर तक दबाकर नई कुंजी डालो।" else err)
+            emit(0, if (err == "key") "Key looks invalid. Long-press the Elara title in the app to enter a new one." else err)
             return
         }
         history.put(msg("user", q))
         history.put(msg("model", fin))
         while (history.length() > 20) { history.remove(0); history.remove(0) }
-        emit(mode, status, "तुम: " + q + "\n\nSaathi: " + fin)
+        emit(mode, status, "You: " + q + "\n\nElara: " + fin)
         speak(fin)
     }
 
@@ -303,7 +312,7 @@ object Brain {
         return "भूल गया, " + (l.size - keep.size) + " बातें हटीं"
     }
 
-    private const val NO_A11Y = "फ़ोन कंट्रोल की सेवा चालू नहीं है। यूज़र को बोलो कि Settings में Accessibility में Saathi चालू करे।"
+    private const val NO_A11Y = "फ़ोन कंट्रोल की सेवा चालू नहीं है। यूज़र को बोलो कि Settings में Accessibility में Elara चालू करे।"
 
     private fun openApp(name: String): String {
         val q = name.lowercase()
@@ -357,7 +366,7 @@ object Brain {
     private fun gemini(k: String, contents: JSONArray): Reply {
         keyBad = false
         val body = JSONObject()
-            .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYS + memoryBlock()))))
+            .put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYS + langBlock() + memoryBlock()))))
             .put("contents", contents)
             .put("tools", TOOLS)
             .toString().toByteArray()
@@ -373,19 +382,19 @@ object Brain {
                 pool.shutdownNow()
             }
         }
-        return Reply("", emptyList(), null, "अभी सर्वर पर भीड़ है, थोड़ी देर बाद कोशिश करो।")
+        return Reply("", emptyList(), null, "Servers are busy, please try again shortly.")
     }
 
     fun speak(text: String) {
         val my = ++gen
-        emit(3, "बोल रहा हूँ...")
+        emit(3, "Speaking...")
         val k = key()
         Thread {
             val pcm = try { fetchVoice(k, text) } catch (e: Exception) { null }
             main.post {
                 if (my == gen) {
                     if (pcm == null) {
-                        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fb" + my)
+                        tts?.language = if (lang() == "english") Locale("en", "IN") else Locale("hi", "IN"); tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fb" + my)
                     } else {
                         Thread { play(pcm, my) }.start()
                     }
@@ -460,7 +469,7 @@ object Brain {
 
     private fun spoken() {
         if (live) {
-            emit(0, "सुन रहा हूँ...")
+            emit(0, "Listening...")
             main.postDelayed({ if (live) listen() }, 250)
         } else {
             emit(0, IDLE)

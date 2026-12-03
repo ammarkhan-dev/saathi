@@ -7,10 +7,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -22,13 +22,49 @@ class MainActivity : Activity() {
     private lateinit var reply: TextView
     private lateinit var access: TextView
     private lateinit var input: EditText
+    private lateinit var voiceChip: TextView
+    private lateinit var langChip: TextView
     private val hook: (Int, String, String) -> Unit = { m, s, r ->
         orb.mode = m
         status.text = s
         reply.text = r
     }
 
+    private val girls = listOf(
+        "Kore" to "clear and confident",
+        "Zephyr" to "bright and airy",
+        "Aoede" to "calm and relaxed",
+        "Leda" to "youthful",
+        "Sulafat" to "warm"
+    )
+    private val boys = listOf(
+        "Puck" to "upbeat and fun",
+        "Charon" to "informative",
+        "Fenrir" to "energetic",
+        "Orus" to "firm and steady",
+        "Achird" to "friendly"
+    )
+    private val langKeys = arrayOf("hinglish", "hindi", "english")
+    private val langNames = arrayOf("Hinglish (default)", "Hindi", "English")
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun shape(fill: Int, stroke: Int, r: Int): GradientDrawable {
+        val g = GradientDrawable()
+        g.setColor(fill)
+        g.cornerRadius = dp(r).toFloat()
+        g.setStroke(dp(1), stroke)
+        return g
+    }
+
+    private fun chip(): TextView {
+        val t = TextView(this)
+        t.textSize = 13f
+        t.setTextColor(Color.parseColor("#C7D2FE"))
+        t.setPadding(dp(14), dp(8), dp(14), dp(8))
+        t.background = shape(Color.parseColor("#151B3B"), Color.parseColor("#2A3166"), 20)
+        return t
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,30 +72,43 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setBackgroundColor(Color.parseColor("#0B1020"))
-        root.setPadding(dp(20), dp(48), dp(20), dp(16))
+        root.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#12173F"), Color.parseColor("#080B1C"), Color.parseColor("#04060F"))
+        )
+        root.setPadding(dp(20), dp(44), dp(20), dp(16))
 
         val title = TextView(this)
-        title.text = "Saathi"
-        title.textSize = 26f
+        title.text = "Elara"
+        title.textSize = 30f
         title.typeface = Typeface.DEFAULT_BOLD
+        title.letterSpacing = 0.05f
         title.setTextColor(Color.WHITE)
-        title.gravity = Gravity.CENTER
-        title.setOnClickListener { pickVoice() }
         title.setOnLongClickListener { askKey(); true }
         root.addView(title)
 
-        status = TextView(this)
-        status.textSize = 14f
-        status.setTextColor(Color.parseColor("#94A3B8"))
-        status.gravity = Gravity.CENTER
-        root.addView(status)
+        val sub = TextView(this)
+        sub.text = "Your voice co-pilot"
+        sub.textSize = 13f
+        sub.setTextColor(Color.parseColor("#8B9BCB"))
+        root.addView(sub)
+
+        val chips = LinearLayout(this)
+        chips.orientation = LinearLayout.HORIZONTAL
+        chips.setPadding(0, dp(14), 0, 0)
+        voiceChip = chip()
+        langChip = chip()
+        voiceChip.setOnClickListener { pickVoice() }
+        langChip.setOnClickListener { pickLang() }
+        val gap = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        gap.setMargins(0, 0, dp(10), 0)
+        chips.addView(voiceChip, gap)
+        chips.addView(langChip)
+        root.addView(chips)
 
         access = TextView(this)
-        access.textSize = 14f
-        access.setTextColor(Color.parseColor("#FBBF24"))
-        access.gravity = Gravity.CENTER
-        access.setPadding(0, dp(8), 0, dp(8))
+        access.textSize = 12f
+        access.setPadding(0, dp(10), 0, 0)
         access.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         root.addView(access)
 
@@ -67,22 +116,45 @@ class MainActivity : Activity() {
         orb.setOnClickListener { Brain.toggle() }
         root.addView(orb, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
+        status = TextView(this)
+        status.textSize = 15f
+        status.gravity = Gravity.CENTER
+        status.setTextColor(Color.parseColor("#A5B4FC"))
+        status.setPadding(0, 0, 0, dp(10))
+        root.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.background = shape(Color.parseColor("#0D1230"), Color.parseColor("#232A5C"), 18)
+        card.setPadding(dp(14), dp(12), dp(14), dp(12))
         val scroll = ScrollView(this)
         reply = TextView(this)
-        reply.textSize = 16f
+        reply.textSize = 15f
         reply.setTextColor(Color.parseColor("#E2E8F0"))
         scroll.addView(reply)
-        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(130)))
+        card.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(120)))
+        val cardLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        cardLp.setMargins(0, 0, 0, dp(12))
+        root.addView(card, cardLp)
 
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
         input = EditText(this)
-        input.hint = "यहाँ लिखो..."
+        input.hint = "Type a message..."
         input.setHintTextColor(Color.parseColor("#64748B"))
         input.setTextColor(Color.WHITE)
+        input.textSize = 15f
+        input.background = shape(Color.parseColor("#0D1230"), Color.parseColor("#2A3166"), 24)
+        input.setPadding(dp(18), dp(12), dp(18), dp(12))
         row.addView(input, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val send = Button(this)
-        send.text = "भेजो"
+        val send = TextView(this)
+        send.text = "Send"
+        send.textSize = 15f
+        send.typeface = Typeface.DEFAULT_BOLD
+        send.setTextColor(Color.WHITE)
+        send.setPadding(dp(22), dp(12), dp(22), dp(12))
+        send.background = shape(Color.parseColor("#7C5CFF"), Color.parseColor("#7C5CFF"), 24)
         send.setOnClickListener {
             val t = input.text.toString().trim()
             if (t.isNotEmpty()) {
@@ -90,7 +162,9 @@ class MainActivity : Activity() {
                 Brain.ask(t)
             }
         }
-        row.addView(send)
+        val sendLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        sendLp.setMargins(dp(10), 0, 0, 0)
+        row.addView(send, sendLp)
         root.addView(row)
 
         setContentView(root)
@@ -107,7 +181,14 @@ class MainActivity : Activity() {
         orb.mode = Brain.mode
         status.text = Brain.status
         reply.text = Brain.lastReply
-        access.text = if (SaathiService.inst != null) "✓ फ़ोन कंट्रोल चालू है" else "फ़ोन कंट्रोल बंद है, यहाँ टैप करके चालू करो"
+        refreshChips()
+        if (SaathiService.inst != null) {
+            access.text = "● Phone control is on"
+            access.setTextColor(Color.parseColor("#34D399"))
+        } else {
+            access.text = "● Phone control is off, tap to enable"
+            access.setTextColor(Color.parseColor("#FBBF24"))
+        }
     }
 
     override fun onPause() {
@@ -115,25 +196,52 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
-    private fun askKey() {
-        val e = EditText(this)
-        e.hint = "अपनी Gemini API कुंजी यहाँ डालो"
-        AlertDialog.Builder(this)
-            .setTitle("Gemini कुंजी")
-            .setMessage("ये कुंजी सिर्फ़ तुम्हारे फ़ोन में रहेगी। बदलने के लिए Saathi नाम को देर तक दबाओ।")
-            .setView(e)
-            .setPositiveButton("सेव") { _, _ -> Brain.setKey(e.text.toString().trim()) }
-            .show()
+    private fun refreshChips() {
+        val v = Brain.voice()
+        val g = if (girls.any { it.first == v }) "♀" else "♂"
+        voiceChip.text = g + " " + v + "  ▾"
+        val i = langKeys.indexOf(Brain.lang()).let { if (it < 0) 0 else it }
+        langChip.text = "🌐 " + langNames[i].substringBefore(" (") + "  ▾"
+    }
+
+    private fun sample(): String = when (Brain.lang()) {
+        "english" -> "Hi, I am Elara. How do I sound?"
+        "hindi" -> "नमस्ते, मैं Elara हूँ। मेरी आवाज़ कैसी लग रही है?"
+        else -> "Hi, main Elara hoon. Meri awaaz kaisi lag rahi hai?"
     }
 
     private fun pickVoice() {
-        val names = Brain.VOICES.map { it.first + " - " + it.second }.toTypedArray()
+        val items = ArrayList<Pair<String, String>>()
+        for ((n, d) in girls) items.add(n to "Girl · " + n + " - " + d)
+        for ((n, d) in boys) items.add(n to "Boy · " + n + " - " + d)
         AlertDialog.Builder(this)
-            .setTitle("आवाज़ चुनो")
-            .setItems(names) { _, i ->
-                Brain.setVoice(Brain.VOICES[i].first)
-                Brain.speak("नमस्ते भाई, मेरी आवाज़ कैसी लग रही है?")
+            .setTitle("Choose a voice")
+            .setItems(items.map { it.second }.toTypedArray()) { _, i ->
+                Brain.setVoice(items[i].first)
+                refreshChips()
+                Brain.speak(sample())
             }
+            .show()
+    }
+
+    private fun pickLang() {
+        AlertDialog.Builder(this)
+            .setTitle("Language")
+            .setItems(langNames) { _, i ->
+                Brain.setLang(langKeys[i])
+                refreshChips()
+            }
+            .show()
+    }
+
+    private fun askKey() {
+        val e = EditText(this)
+        e.hint = "Paste your Gemini API key"
+        AlertDialog.Builder(this)
+            .setTitle("Gemini key")
+            .setMessage("Your key stays only on this phone. Long-press the Elara title to change it later.")
+            .setView(e)
+            .setPositiveButton("Save") { _, _ -> Brain.setKey(e.text.toString().trim()) }
             .show()
     }
 }

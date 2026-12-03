@@ -9,7 +9,9 @@
         </intent>
     </queries>
     <application
-        android:label="Saathi"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="Elara"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
             android:name=".MainActivity"
@@ -23,7 +25,7 @@
         <service
             android:name=".SaathiService"
             android:exported="true"
-            android:label="Saathi"
+            android:label="Elara"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
