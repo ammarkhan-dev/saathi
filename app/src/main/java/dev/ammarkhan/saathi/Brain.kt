@@ -258,6 +258,7 @@ object Brain {
             return
         }
         history.put(msg("user", q))
+        saveTurn(q, fin)
         history.put(msg("model", fin))
         while (history.length() > 20) { history.remove(0); history.remove(0) }
         emit(mode, status, "You: " + q + "\n\nElara: " + fin)
@@ -341,6 +342,78 @@ object Brain {
         for (f in fixes.takeLast(5).reversed()) sb.append("• ").append(f[2]).append("\n")
         return sb.toString()
     }
+
+    private fun chatsArr(): JSONArray =
+        try { JSONArray(prefs().getString("chats", "[]")) } catch (e: Exception) { JSONArray() }
+
+    fun newChat() {
+        prefs().edit().remove("cur").apply()
+        lastReply = ""
+        emit(mode, status, "")
+    }
+
+    fun saveTurn(u: String, b: String) {
+        if (u.isBlank() && b.isBlank()) return
+        val arr = chatsArr()
+        var id = prefs().getString("cur", "") ?: ""
+        var idx = -1
+        for (i in 0 until arr.length()) if (arr.getJSONObject(i).optString("id") == id) idx = i
+        val chat: JSONObject
+        if (id.isEmpty() || idx < 0) {
+            id = System.currentTimeMillis().toString()
+            chat = JSONObject().put("id", id).put("title", u.trim().take(40))
+                .put("ts", System.currentTimeMillis()).put("turns", JSONArray())
+            arr.put(chat)
+            prefs().edit().putString("cur", id).apply()
+        } else {
+            chat = arr.getJSONObject(idx)
+        }
+        chat.getJSONArray("turns").put(JSONObject().put("u", u.trim()).put("b", b.trim()))
+        val out = JSONArray()
+        for (i in maxOf(0, arr.length() - 30) until arr.length()) out.put(arr.getJSONObject(i))
+        prefs().edit().putString("chats", out.toString()).apply()
+    }
+
+    fun chatList(): List<Pair<String, String>> {
+        val arr = chatsArr()
+        val f = java.text.SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
+        val out = ArrayList<Pair<String, String>>()
+        for (i in arr.length() - 1 downTo 0) {
+            val c = arr.getJSONObject(i)
+            val t = c.optString("title").ifBlank { "Chat" }
+            out.add(Pair(c.optString("id"), f.format(java.util.Date(c.optLong("ts"))) + " - " + t))
+        }
+        return out
+    }
+
+    fun chatText(id: String): String {
+        val arr = chatsArr()
+        for (i in 0 until arr.length()) {
+            val c = arr.getJSONObject(i)
+            if (c.optString("id") == id) {
+                val sb = StringBuilder()
+                val tn = c.getJSONArray("turns")
+                for (j in 0 until tn.length()) {
+                    val t = tn.getJSONObject(j)
+                    if (t.optString("u").isNotBlank()) sb.append("You: ").append(t.optString("u")).append("\n")
+                    if (t.optString("b").isNotBlank()) sb.append("Elara: ").append(t.optString("b")).append("\n")
+                    sb.append("\n")
+                }
+                return sb.toString().trim()
+            }
+        }
+        return ""
+    }
+
+    fun deleteChat(id: String) {
+        val arr = chatsArr()
+        val out = JSONArray()
+        for (i in 0 until arr.length()) if (arr.getJSONObject(i).optString("id") != id) out.put(arr.getJSONObject(i))
+        prefs().edit().putString("chats", out.toString()).apply()
+        if (prefs().getString("cur", "") == id) prefs().edit().remove("cur").apply()
+    }
+
+    fun clearChats() { prefs().edit().remove("chats").remove("cur").apply() }
 
     fun persona(): String = prefs().getString("persona", "chat") ?: "chat"
     fun setPersona(p: String) { prefs().edit().putString("persona", p).apply() }

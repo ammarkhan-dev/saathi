@@ -181,7 +181,16 @@ object Live {
                 bText += outT
                 ui(3, "Speaking...", transcript())
             }
-            if (sc.optBoolean("turnComplete")) ui(1, "Listening...", transcript())
+            if (sc.optBoolean("turnComplete")) {
+                ui(1, "Listening...", transcript())
+                if (uText.isNotBlank() || bText.isNotBlank()) {
+                    val u = uText
+                    val b = bText
+                    uText = ""
+                    bText = ""
+                    main.post { Brain.saveTurn(u, b) }
+                }
+            }
         }
         val calls = d.optJSONObject("toolCall")?.optJSONArray("functionCalls")
         if (calls != null) {

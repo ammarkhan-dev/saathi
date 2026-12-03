@@ -124,6 +124,22 @@ class MainActivity : Activity() {
         pl.setMargins(dp(10), 0, 0, 0)
         row2.addView(progressChip, pl)
         root.addView(row2)
+        val row3 = LinearLayout(this)
+        row3.setPadding(0, dp(10), 0, 0)
+        val histChip = chip()
+        histChip.text = "📜 History"
+        histChip.setOnClickListener { showHistory() }
+        val newChip = chip()
+        newChip.text = "➕ New chat"
+        newChip.setOnClickListener {
+            if (Live.active) Live.stop()
+            Brain.newChat()
+        }
+        row3.addView(histChip)
+        val nl = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        nl.setMargins(dp(10), 0, 0, 0)
+        row3.addView(newChip, nl)
+        root.addView(row3)
 
         access = TextView(this)
         access.textSize = 12f
@@ -270,6 +286,30 @@ class MainActivity : Activity() {
             .setMessage(Brain.progressText())
             .setPositiveButton("OK", null)
             .setNeutralButton("Reset") { _, _ -> getSharedPreferences("saathi", MODE_PRIVATE).edit().remove("elog").apply() }
+            .show()
+    }
+
+    private fun showHistory() {
+        val list = Brain.chatList()
+        if (list.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Chat history")
+                .setMessage("No saved chats yet.").setPositiveButton("OK", null).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Chat history")
+            .setItems(list.map { it.second }.toTypedArray()) { _, i -> showChat(list[i].first) }
+            .setNeutralButton("Clear all") { _, _ -> Brain.clearChats() }
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun showChat(id: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Chat")
+            .setMessage(Brain.chatText(id))
+            .setPositiveButton("Close", null)
+            .setNegativeButton("Delete") { _, _ -> Brain.deleteChat(id) }
             .show()
     }
 
