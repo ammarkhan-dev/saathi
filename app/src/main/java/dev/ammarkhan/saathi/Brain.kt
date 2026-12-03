@@ -66,6 +66,7 @@ object Brain {
 {"name":"youtube_latest","description":"YouTube पर किसी चैनल या विषय के सबसे नए वीडियो खोजो","parameters":{"type":"OBJECT","properties":{"query":{"type":"STRING"}},"required":["query"]}},
 {"name":"remember","description":"यूज़र की कोई बात हमेशा के लिए याद रखो। kind: fact (यूज़र के बारे में बात, पसंद, नंबर), style (यूज़र के बोलने या लिखने का तरीका, उसके असली मैसेज के उदाहरण), routine (कोई काम जो यूज़र बार-बार करवाता है, उसके कदम)","parameters":{"type":"OBJECT","properties":{"kind":{"type":"STRING"},"text":{"type":"STRING"}},"required":["kind","text"]}},
 {"name":"forget","description":"याद की हुई बातें मिटाओ। word में वो शब्द दो जिसकी बातें मिटानी हैं, या all","parameters":{"type":"OBJECT","properties":{"word":{"type":"STRING"}},"required":["word"]}},
+{"name":"log_english","description":"English coach मोड में हर बार जब यूज़र की कोई गलती सुधारो या नया word सिखाओ, तो चुपचाप इसे बुलाकर दर्ज करो। mistake में गलत वाक्य, correction में सही वाक्य, word में सिखाया गया नया word या phrase (न हो तो खाली)","parameters":{"type":"OBJECT","properties":{"mistake":{"type":"STRING"},"correction":{"type":"STRING"},"word":{"type":"STRING"}},"required":["mistake","correction"]}},
 {"name":"dial_number","description":"फ़ोन का डायलर खोलकर नंबर लगाओ","parameters":{"type":"OBJECT","properties":{"phone":{"type":"STRING"}},"required":["phone"]}}
 ]}]""")
 
@@ -286,6 +287,7 @@ object Brain {
             "open_url" -> withScreen(view(a.optString("url")), 1500)
             "whatsapp_message" -> withScreen(view("https://wa.me/" + a.optString("phone").filter { it.isDigit() } + "?text=" + Uri.encode(a.optString("message"))), 1500)
             "youtube_latest" -> withScreen(view("https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")) + "&sp=CAI%3D"), 2000)
+            "log_english" -> logEnglish(a.optString("mistake"), a.optString("correction"), a.optString("word"))
             "remember" -> remember(a.optString("kind"), a.optString("text"))
             "forget" -> forget(a.optString("word"))
             else -> "ये टूल मुझे नहीं आता"
@@ -301,12 +303,51 @@ object Brain {
         prefs().edit().putString("notes", l.takeLast(60).joinToString("\n")).apply()
     }
 
+    fun logEnglish(m: String, c: String, w: String): String {
+        val now = System.currentTimeMillis()
+        val raw = prefs().getString("elog", "") ?: ""
+        val l = raw.split("\n").filter { it.isNotBlank() }.toMutableList()
+        if (m.isNotBlank() || c.isNotBlank()) {
+            l.add(now.toString() + "|fix|" + m.replace("|", "/").replace("\n", " ") + " -> " + c.replace("|", "/").replace("\n", " "))
+        }
+        if (w.isNotBlank()) {
+            l.add(now.toString() + "|word|" + w.replace("|", "/").replace("\n", " "))
+        }
+        prefs().edit().putString("elog", l.takeLast(400).joinToString("\n")).apply()
+        return "logged"
+    }
+
+    fun progressText(): String {
+        val raw = prefs().getString("elog", "") ?: ""
+        val rows = raw.split("\n").filter { it.isNotBlank() }.map { it.split("|", limit = 3) }.filter { it.size == 3 }
+        if (rows.isEmpty()) return "No practice yet. Pick English coach mode and start talking!"
+        val day = 86400000L
+        val tz = java.util.TimeZone.getDefault()
+        fun dayOf(t: Long): Long = (t + tz.getOffset(t)) / day
+        val today = dayOf(System.currentTimeMillis())
+        val days = rows.map { dayOf(it[0].toLongOrNull() ?: 0L) }.toSet()
+        var streak = 0
+        var d = today
+        while (days.contains(d)) { streak++; d-- }
+        val fixes = rows.filter { it[1] == "fix" }
+        val words = rows.filter { it[1] == "word" }
+        val sb = StringBuilder()
+        sb.append("🔥 Streak: ").append(streak).append(" day(s)\n")
+        sb.append("✏️ Corrections: ").append(fixes.size).append(" (today ")
+            .append(fixes.count { dayOf(it[0].toLongOrNull() ?: 0L) == today }).append(")\n")
+        sb.append("📚 Words learned: ").append(words.size).append("\n\nRecent words:\n")
+        for (w in words.takeLast(8).reversed()) sb.append("• ").append(w[2]).append("\n")
+        sb.append("\nRecent corrections:\n")
+        for (f in fixes.takeLast(5).reversed()) sb.append("• ").append(f[2]).append("\n")
+        return sb.toString()
+    }
+
     fun persona(): String = prefs().getString("persona", "chat") ?: "chat"
     fun setPersona(p: String) { prefs().edit().putString("persona", p).apply() }
 
     fun personaBlock(): String = when (persona()) {
         "study" -> "\n\nमोड: Study Buddy। यूज़र JEE 2027 की तैयारी कर रहा है। Physics, Chemistry और Maths के doubts step-by-step सरल भाषा में समझाओ, NCERT से जोड़ो, formula याद करवाओ, और माँगने पर JEE-स्तर के सवाल दो और यूज़र के जवाब जाँचो। जवाब छोटे हिस्सों में दो और बीच-बीच में एक चेक सवाल पूछो। जिस बात का पक्का पता न हो, उसे साफ़ बोल दो। बोले जाने वाले जवाब में फ़ॉर्मूले शब्दों में बोलो।"
-        "coach" -> "\n\nमोड: English Coach (यह मोड भाषा के ऊपर वाले नियम से ऊपर है, इसलिए बातचीत English में करो)। यूज़र की speaking practice करवाओ। हर जवाब में पहले उसकी बात का जवाब दो, फिर अगर grammar या word की गलती थी तो एक छोटा सुधार बताओ (गलत वाक्य, सही वाक्य, एक लाइन में कारण), और एक नया उपयोगी word या phrase सिखाओ। फिर एक सवाल पूछकर बातचीत आगे बढ़ाओ। लहजा हौसला बढ़ाने वाला रखो। सुधार समझाने के लिए ज़रूरत हो तो थोड़ी Hinglish इस्तेमाल करो।"
+        "coach" -> "\n\nमोड: English Coach (यह मोड भाषा के ऊपर वाले नियम से ऊपर है, इसलिए बातचीत English में करो)। यूज़र की speaking practice करवाओ। हर जवाब में पहले उसकी बात का जवाब दो, फिर अगर grammar या word की गलती थी तो एक छोटा सुधार बताओ (गलत वाक्य, सही वाक्य, एक लाइन में कारण), और एक नया उपयोगी word या phrase सिखाओ। हर सुधार या नया word सिखाने पर log_english टूल को चुपचाप बुलाकर दर्ज करो, उसके बारे में कुछ मत बोलो। फिर एक सवाल पूछकर बातचीत आगे बढ़ाओ। लहजा हौसला बढ़ाने वाला रखो। सुधार समझाने के लिए ज़रूरत हो तो थोड़ी Hinglish इस्तेमाल करो।"
         else -> ""
     }
 

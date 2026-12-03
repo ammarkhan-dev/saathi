@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var langChip: TextView
     private lateinit var muteChip: TextView
     private lateinit var modeChip: TextView
+    private lateinit var progressChip: TextView
     private val hook: (Int, String, String) -> Unit = { m, s, r ->
         orb.mode = m
         status.text = s
@@ -116,6 +117,12 @@ class MainActivity : Activity() {
         val row2 = LinearLayout(this)
         row2.setPadding(0, dp(10), 0, 0)
         row2.addView(modeChip)
+        progressChip = chip()
+        progressChip.text = "📈 Progress"
+        progressChip.setOnClickListener { showProgress() }
+        val pl = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        pl.setMargins(dp(10), 0, 0, 0)
+        row2.addView(progressChip, pl)
         root.addView(row2)
 
         access = TextView(this)
@@ -254,6 +261,15 @@ class MainActivity : Activity() {
                 refreshChips()
                 if (Live.active) Live.stop()
             }
+            .show()
+    }
+
+    private fun showProgress() {
+        AlertDialog.Builder(this)
+            .setTitle("English progress")
+            .setMessage(Brain.progressText())
+            .setPositiveButton("OK", null)
+            .setNeutralButton("Reset") { _, _ -> getSharedPreferences("saathi", MODE_PRIVATE).edit().remove("elog").apply() }
             .show()
     }
 
