@@ -153,6 +153,13 @@ object Live {
         ui(2, "Looking...", transcript())
     }
 
+    fun sendFrame(b64: String): Boolean {
+        if (!active || !ready) return false
+        ws?.send(JSONObject().put("realtimeInput", JSONObject().put("video",
+            JSONObject().put("data", b64).put("mimeType", "image/jpeg"))).toString())
+        return true
+    }
+
     fun sendText(t: String) {
         ws?.send(JSONObject().put("realtimeInput", JSONObject().put("text", t)).toString())
         uText = t

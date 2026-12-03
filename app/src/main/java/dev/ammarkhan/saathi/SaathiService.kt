@@ -87,6 +87,38 @@ class SaathiService : AccessibilityService() {
         w.addView(v, lp)
     }
 
+    fun shot(done: (String?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 30) { done(null); return }
+        try {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor,
+                object : AccessibilityService.TakeScreenshotCallback {
+                    override fun onSuccess(r: AccessibilityService.ScreenshotResult) {
+                        Thread {
+                            var res: String? = null
+                            try {
+                                val hw = android.graphics.Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)
+                                val sw = hw?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                                r.hardwareBuffer.close()
+                                if (sw != null) {
+                                    val sc = 1280f / maxOf(sw.width, sw.height)
+                                    val bmp = if (sc < 1f) android.graphics.Bitmap.createScaledBitmap(sw, (sw.width * sc).toInt(), (sw.height * sc).toInt(), true) else sw
+                                    val bo = java.io.ByteArrayOutputStream()
+                                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bo)
+                                    res = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP)
+                                }
+                            } catch (e: Exception) {
+                            }
+                            done(res)
+                        }.start()
+                    }
+
+                    override fun onFailure(code: Int) { done(null) }
+                })
+        } catch (e: Exception) {
+            done(null)
+        }
+    }
+
     fun readScreen(): String {
         val root = rootInActiveWindow ?: return "स्क्रीन पढ़ नहीं पाया"
         nodes.clear()

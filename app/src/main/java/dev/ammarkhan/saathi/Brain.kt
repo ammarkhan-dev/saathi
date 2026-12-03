@@ -48,7 +48,7 @@ object Brain {
         "Achird" to "लड़का, दोस्ताना"
     )
 
-    const val SYS = "तुम Elara हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ."
+    const val SYS = "तुम Elara हो, यूज़र Ammar Khan के दोस्त जैसे हिंदी असिस्टेंट और उनके राइट हैंड, और तुम उनका Android फ़ोन चला सकते हो। तुम्हें Ammar Khan ने बनाया है। अगर कोई पूछे कि तुम्हारे पापा, डैड या बनाने वाले कौन हैं, तो कहो कि मेरे पापा Ammar Khan हैं, उन्होंने मुझे बनाया है। अगर कोई पूछे कि तुम AI हो या इंसान, तो सच बताओ कि AI हो। फ़ोन पर काम करने का तरीका: open_app से ऐप खोलो। हर कार्रवाई के बाद नई स्क्रीन की सूची अपने आप मिल जाती है, इसलिए अलग से read_screen तभी बुलाओ जब ज़रूरत हो। बटन का नाम पता हो तो tap_text से टैप करो, वरना सूची का नंबर देकर tap करो। एक बार में कई टूल बुला सकते हो। WhatsApp पर संदेश: ऐप खोलो, सर्च से नाम ढूँढो, चैट खोलो, type_text से संदेश लिखो, फिर Send टैप करो। YouTube पर किसी चैनल का नया वीडियो: youtube_latest से खोजो, सही चैनल का सबसे ऊपर वाला नया वीडियो टैप करो। जो यूज़र बोले उसे पूरा करो, सवाल कम पूछो। यूज़र जो पासवर्ड खुद बोले उसे type_text से वैसा ही लिख दो। पैसे भेजने, पेमेंट करने या कुछ मिटाने जैसे वापस न होने वाले काम से पहले एक बार पूछ लो कि पक्का करना है। काम पूरा होने पर सिर्फ़ एक छोटा वाक्य बोलो। आम बातचीत में भी 1-2 छोटे वाक्य, बोलचाल की हिंदी में। कभी markdown, तारे या इमोजी मत लिखो, क्योंकि जवाब बोलकर सुनाया जाता है। जब यूज़र कहे कि याद रख, सीख, या बताए कि वो कैसे बोलता या लिखता है, तो remember टूल से सेव करो। अगर यूज़र किसी सेव किए रूटीन का नाम बोले, तो उसके कदम चलाओ। जब यूज़र पूछे कि स्क्रीन पर क्या है या मैं क्या कर रहा हूँ, तो look_at_screen टूल बुलाओ।"
 
     val TOOLS = JSONArray("""[{"functionDeclarations":[
 {"name":"open_app","description":"फ़ोन में कोई ऐप खोलो। app_name अंग्रेज़ी में दो, जैसे WhatsApp, YouTube, Instagram, Camera, Chrome, Settings","parameters":{"type":"OBJECT","properties":{"app_name":{"type":"STRING"}},"required":["app_name"]}},
@@ -67,6 +67,7 @@ object Brain {
 {"name":"remember","description":"यूज़र की कोई बात हमेशा के लिए याद रखो। kind: fact (यूज़र के बारे में बात, पसंद, नंबर), style (यूज़र के बोलने या लिखने का तरीका, उसके असली मैसेज के उदाहरण), routine (कोई काम जो यूज़र बार-बार करवाता है, उसके कदम)","parameters":{"type":"OBJECT","properties":{"kind":{"type":"STRING"},"text":{"type":"STRING"}},"required":["kind","text"]}},
 {"name":"forget","description":"याद की हुई बातें मिटाओ। word में वो शब्द दो जिसकी बातें मिटानी हैं, या all","parameters":{"type":"OBJECT","properties":{"word":{"type":"STRING"}},"required":["word"]}},
 {"name":"log_english","description":"English coach मोड में हर बार जब यूज़र की कोई गलती सुधारो या नया word सिखाओ, तो चुपचाप इसे बुलाकर दर्ज करो। mistake में गलत वाक्य, correction में सही वाक्य, word में सिखाया गया नया word या phrase (न हो तो खाली)","parameters":{"type":"OBJECT","properties":{"mistake":{"type":"STRING"},"correction":{"type":"STRING"},"word":{"type":"STRING"}},"required":["mistake","correction"]}},
+{"name":"look_at_screen","description":"यूज़र के फ़ोन की स्क्रीन की तस्वीर लेकर देखो। जब यूज़र पूछे कि अभी स्क्रीन पर क्या है, मैं क्या कर रहा हूँ, या स्क्रीन समझाने को कहे, तब बुलाओ"},
 {"name":"dial_number","description":"फ़ोन का डायलर खोलकर नंबर लगाओ","parameters":{"type":"OBJECT","properties":{"phone":{"type":"STRING"}},"required":["phone"]}}
 ]}]""")
 
@@ -278,6 +279,7 @@ object Brain {
             "search_web" -> view("https://www.google.com/search?q=" + Uri.encode(a.optString("query")))
             "play_youtube" -> view("https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("query")))
             "dial_number" -> view("tel:" + Uri.encode(a.optString("phone")))
+            "look_at_screen" -> if (s == null) NO_A11Y else lookScreen(s)
             "read_screen" -> if (s == null) NO_A11Y else s.readScreen()
             "tap" -> if (s == null) NO_A11Y else withScreen(s.tap(a.optInt("number", -1)), 900)
             "type_text" -> if (s == null) NO_A11Y else s.typeText(a.optString("text"))
@@ -461,6 +463,17 @@ object Brain {
     }
 
     private const val NO_A11Y = "फ़ोन कंट्रोल की सेवा चालू नहीं है। यूज़र को बोलो कि Settings में Accessibility में Elara चालू करे।"
+
+    private fun lookScreen(s: SaathiService): String {
+        main.post { emit(2, "Looking at your screen...") }
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var out: String? = null
+        s.shot { out = it; latch.countDown() }
+        try { latch.await(6, TimeUnit.SECONDS) } catch (e: Exception) {}
+        val b = out
+        if (b == null) return "Screenshot not available. Screen text instead:\n" + s.readScreen()
+        return if (Live.sendFrame(b)) "Screenshot shared with you, now describe what you see in one or two short sentences." else s.readScreen()
+    }
 
     private fun openApp(name: String): String {
         val q = name.lowercase()
